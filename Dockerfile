@@ -14,8 +14,7 @@ COPY . .
 RUN --mount=type=cache,target=/build/.build \
     swift build -c release \
         --product App \
-        --static-swift-stdlib && \
-    cp "$(swift build -c release --show-bin-path)/App" /usr/local/bin/App
+        --static-swift-stdlib
 
 # ================================
 # Run
@@ -26,7 +25,8 @@ RUN apk add --no-cache libstdc++ tzdata ca-certificates
 
 RUN addgroup -S app && adduser -S -G app app
 WORKDIR /app
-COPY --from=build --chown=app:app /usr/local/bin/App .
+
+COPY --from=build --chown=app:app /build/.build/release/App .
 
 USER app:app
 EXPOSE 8080
