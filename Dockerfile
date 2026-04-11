@@ -14,21 +14,26 @@ COPY . .
 RUN --mount=type=cache,target=/build/.build \
     swift build -c release \
         --product App \
-        --static-swift-stdlib
+        --static-swift-stdlib && \
+    cp .build/release/App /tmp/App
 
 # ================================
 # Run
 # ================================
-FROM alpine:3.21
+FROM ubuntu:24.04
 
-RUN apk add --no-cache libstdc++ tzdata ca-certificates
+RUN export DEBIAN_FRONTEND=noninteractive \
+    && apt-get -q update \
+    && apt-get -q install -y ca-certificates tzdata \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN addgroup -S app && adduser -S -G app app
+RUN useradd --user-group --create-home --system --home-dir /app vapor
 WORKDIR /app
 
-COPY --from=build --chown=app:app /build/.build/release/App .
+COPY --from=build --chown=vapor:vapor /tmp/App .
+RUN chmod +x ./App
 
-USER app:app
+USER vapor:vapor
 EXPOSE 8080
 
 ENTRYPOINT ["./App"]
